@@ -20,6 +20,7 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1p
 textarea{height:84px;resize:vertical}
 input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
 .lays{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lay .nm{display:block;margin-top:4px;line-height:1.35}
 .lay{border:2px solid var(--line);border-radius:10px;padding:6px;background:#fff;cursor:pointer;text-align:center;font:inherit;font-size:13px;color:var(--ink)}
 .lay svg{width:100%;height:auto;display:block;background:#f7f8fa;border-radius:6px}
 .lay.on{border-color:var(--acc);background:var(--acc2);font-weight:700}
@@ -37,8 +38,7 @@ input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent
 .hint{font-size:13px;color:var(--sub);text-align:center;margin:0}
 details{font-size:13px;color:var(--sub)}
 details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
-.photo{display:none}.photo.show{display:block}
-.memo{display:none}.memo.show{display:block}
+.f{display:none}.f.show{display:block}
 .sm{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;margin-top:6px}
 #print{display:none}
 @media print{
@@ -51,21 +51,21 @@ details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
 <style id="pagesize"></style>
 </head>
 <body>
-<header>CDラベル・ケース台紙 <small>入力 → 様式をえらぶ → 印刷</small></header>
+<header>CDラベル・ケース台紙 <small>入力 → レイアウトをえらぶ → 印刷</small></header>
 <main>
   <div style="display:grid;gap:20px;align-content:start">
     <section class="card">
       <h2><b>1</b>内容を入れる</h2>
-      <label for="no">契約番号</label><input id="no">
-      <label for="title">工事件名</label><input id="title">
-      <label for="doc">書類名</label><input id="doc">
-      <label for="ym">年月</label><input id="ym" type="month">
-      <label for="co">会社名</label><input id="co">
-      <div class="memo" id="memoBox"><label for="memo">中身（背ラベルに印刷）</label><textarea id="memo"></textarea></div>
-      <div class="photo" id="photoBox"><label for="ph">写真</label><input id="ph" type="file" accept="image/*"><button class="sm" id="phClear" type="button">写真を外す</button></div>
+      <div class="f" data-k="no"><label for="no"></label><input id="no"></div>
+      <div class="f" data-k="title"><label for="title"></label><input id="title"></div>
+      <div class="f" data-k="doc"><label for="doc"></label><input id="doc"></div>
+      <div class="f" data-k="co"><label for="co"></label><input id="co"></div>
+      <div class="f" data-k="ym"><label for="ym"></label><input id="ym" type="month"></div>
+      <div class="f" data-k="memo"><label for="memo"></label><textarea id="memo"></textarea></div>
+      <div class="f" data-k="photo"><label for="ph"></label><input id="ph" type="file" accept="image/*"><button class="sm" id="phClear" type="button">写真を外す</button></div>
     </section>
     <section class="card">
-      <h2><b>2</b>様式をえらぶ</h2>
+      <h2><b>2</b>レイアウトをえらぶ</h2>
       <div class="lays" id="lays"></div>
     </section>
   </div>
@@ -105,15 +105,6 @@ const PT=0.3528; // 1pt in mm
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const full=s=>String(s).replace(/[0-9]/g,d=>String.fromCharCode(d.charCodeAt(0)+0xFEE0));
 
-const now=new Date(),DEF={no:'',title:'',doc:'工事報告書',ym:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真',photo:'',lay:'spec',mode:'tray',ox:0,oy:0};
-let S={...DEF};
-try{Object.assign(S,JSON.parse(localStorage.getItem('cdlabel')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('cdlabel',JSON.stringify(S))}catch(e){}};
-
-const ymText=()=>{const[y,m]=(S.ym||'').split('-');return y?full(y)+'年'+full(String(+m))+'月':'○○○○年○○月'};
-// 空のときは記入例と同じ「○○」で見せる
-const V=new Proxy({},{get:(_,k)=>S[k]||({no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'}[k]??'')});
-
 // text: x,y = baseline-center; size in mm; w = max width
 function T(x,y,str,size,o={}){
   if(!str)return'';
@@ -134,12 +125,21 @@ function stamps(x,y){ // 課長・副長・担当者 押印欄
 }
 const recv=(x,y)=>T(x,y,'受　領　日：　　　．　　．',2.6,{anchor:'start'})+T(x,y+4.5,'検査合格日：　　　．　　．',2.6,{anchor:'start'});
 
-/* ---------- 様式 ----------
+const now=new Date(),YM=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+const line=(x1,y1,x2,y2,w=0.3)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w}"/>`;
+const box=(x,y,w,h,sw=0.3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="${sw}"/>`;
+const rows=n=>(D().memo||'').split('\n').filter(l=>l.trim()).slice(0,n);
+
+/* ---------- レイアウト ----------
+   f:  入力欄（出す欄とその名前）  ph: 空のときに見せる字  init: はじめの値
    front(): 台紙 120×120mm（0..120）
    cd():    CD 中心(0,0) 半径60mm
-   back():  背ラベル 151×118mm（任意） */
+   back:    背ラベル 151×118mm も作る */
 const LAYS={
- spec:{name:'仕様書の様式',
+ chuden:{name:'中電様式',back:true,zen:true,
+  f:{no:'契約番号',title:'工事件名',doc:'書類名',co:'会社名',ym:'年月',memo:'中身（背ラベルに印刷）'},
+  ph:{no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'},
+  init:{doc:'工事報告書',co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真'},
   front:()=>cut(120,120)+recv(68,9)+stamps(71,16)
     +T(6,20,'契約№'+V.no,4.9,{anchor:'start',ul:1,w:60})
     +T(60,54,V.title,4.2,{w:108,wrap:1})+T(60,63,V.doc,5.6,{w:100})
@@ -147,29 +147,82 @@ const LAYS={
   cd:()=>T(-34,-40,'契約№'+V.no,3.4,{anchor:'start',ul:1,w:70})
     +T(0,-33,V.title,3.4,{w:chord(60,-33,3.4),wrap:1})+T(0,-24,V.doc,4.6,{w:70})
     +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
- specBack:{name:'仕様書の様式＋背ラベル',back:true,
-  front:()=>LAYS.spec.front(), cd:()=>LAYS.spec.cd()},
- simple:{name:'シンプル',
-  front:()=>cut(120,120)+T(60,16,'契約№'+V.no,3.6,{w:100})
-    +`<line x1="14" y1="40" x2="106" y2="40" stroke="#000" stroke-width="0.3"/>`
-    +T(60,52,V.title,4.6,{w:104,wrap:1})+T(60,66,V.doc,7,{w:100,bold:1})
-    +`<line x1="14" y1="74" x2="106" y2="74" stroke="#000" stroke-width="0.3"/>`
-    +T(60,92,ymText(),4.6,{w:100})+T(60,104,V.co,5,{w:108}),
-  cd:()=>T(0,-42,'契約№'+V.no,3.2,{w:60})
-    +T(0,-32,V.title,3.6,{w:chord(60,-32,3.6),wrap:1})+T(0,-21,V.doc,5.6,{w:70,bold:1})
+ doc:{name:'提出書類（件名・書類名）',
+  f:{no:'番号（なくてもよい）',title:'件名',doc:'書類名',co:'提出者・会社名',ym:'年月'},
+  ph:{title:'件名',doc:'書類名'},
+  front:()=>cut(120,120)+box(6,6,108,108,0.4)
+    +(V.no?T(12,18,'No. '+V.no,3.6,{anchor:'start',w:60}):'')
+    +T(60,50,V.title,4.8,{w:96,wrap:1})+T(60,66,V.doc,7.5,{w:96,bold:1})+line(20,72,100,72)
+    +T(60,92,ymText(),4.4,{w:96})+T(60,104,V.co,4.8,{w:96}),
+  cd:()=>(V.no?T(0,-45,'No. '+V.no,3.2,{w:50}):'')
+    +T(0,-34,V.title,3.8,{w:chord(60,-34,3.8),wrap:1})+T(0,-22,V.doc,5.6,{w:72,bold:1})
     +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
- photo:{name:'写真入り',photo:true,
-  front:()=>cut(120,120)+T(6,11,'契約№'+V.no,3.4,{anchor:'start',ul:1,w:60})
-    +T(60,24,V.title,4.2,{w:108,wrap:1})+T(60,32,V.doc,5.4,{w:100})
-    +img(10,38,100,52)
-    +T(60,101,ymText(),4.2,{w:100})+T(60,111,V.co,4.6,{w:108}),
-  cd:()=>`<clipPath id="cap"><path d="M-56.28,-14 A58,58 0 0 1 56.28,-14 Z"/></clipPath>`
-    +(S.photo?`<image href="${S.photo}" x="-58" y="-58" width="116" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#cap)"/>`:`<g class="guide"><path d="M-56.28,-14 A58,58 0 0 1 56.28,-14 Z" fill="#e4e8ee"/>`+T(0,-30,'写真をえらぶ',4,{})+'</g>')
-    +T(0,17,'契約№'+V.no,2.8,{w:60})+T(0,25,V.title,3.4,{w:chord(60,25,3.4),wrap:1})
-    +T(0,33,V.doc,4.2,{w:70})+T(0,41,ymText(),3.4,{w:70})+T(0,49,V.co,3.8,{w:chord(60,49,3.8)})}
+ title:{name:'タイトルだけ',
+  f:{title:'タイトル',ym:'年月（なくてもよい）'},
+  ph:{title:'タイトル'},
+  front:()=>cut(120,120)+T(60,62,V.title,9,{w:104,wrap:1,bold:1})+T(60,100,ymText(),4.4,{w:100}),
+  cd:()=>T(0,-28,V.title,7,{w:chord(60,-28,7),wrap:1,bold:1})+T(0,38,ymText(),4.4,{w:80})},
+ album:{name:'写真アルバム',
+  f:{title:'タイトル',ym:'年月',photo:'写真'},
+  ph:{title:'タイトル'},
+  front:()=>img(0,0,120,120)+`<rect x="0" y="90" width="120" height="30" fill="#fff" opacity=".88"/>`
+    +T(60,103,V.title,6.4,{w:108,bold:1})+T(60,113.5,ymText(),3.8,{w:100})+cut(120,120),
+  cd:()=>`<clipPath id="cdc"><circle r="60"/></clipPath>`
+    +(D().photo?`<image href="${D().photo}" x="-60" y="-60" width="120" height="120" preserveAspectRatio="xMidYMid slice" clip-path="url(#cdc)"/>`
+      :`<g class="guide"><circle r="60" fill="#e4e8ee"/>`+T(0,-30,'写真をえらぶ',4,{})+'</g>')
+    +`<rect x="-60" y="21" width="120" height="25" fill="#fff" opacity=".88" clip-path="url(#cdc)"/>`
+    +T(0,33,V.title,5.4,{w:chord(60,33,5.4),bold:1})+T(0,42,ymText(),3.4,{w:70})
+    +`<circle r="11" fill="#eef1f4" stroke="#9aa6b5" stroke-width="0.4" class="guide"/>`},
+ music:{name:'音楽CD（曲目つき）',
+  f:{title:'タイトル',co:'アーティスト・名前',ym:'年月',memo:'曲目（1行に1曲）'},
+  ph:{title:'タイトル'},
+  front:()=>{
+    let s=cut(120,120)+T(60,20,V.title,6.4,{w:104,wrap:1,bold:1})+T(60,30,V.co,4.2,{w:104})+line(14,36,106,36,0.25);
+    const r=rows(16),two=r.length>8,h=Math.ceil(r.length/2);
+    r.forEach((t,i)=>{const c=two&&i>=h?1:0,k=two?i-c*h:i;
+      s+=T(two?(c?63:10):20,46+k*(two?7:7.5),String(i+1).padStart(2,'0')+'　'+t,two?3.2:3.8,{anchor:'start',w:two?48:88})});
+    return s+T(60,113,ymText(),3.2,{w:100});
+  },
+  cd:()=>T(0,-30,V.title,6,{w:chord(60,-30,6),wrap:1,bold:1})+T(0,-20,V.co,4,{w:80})+T(0,40,ymText(),3.4,{w:70})},
+ data:{name:'データ保管（中身の一覧）',back:true,
+  f:{no:'管理番号',title:'タイトル',co:'名前・部署',ym:'年月',memo:'中身（1行に1つ）'},
+  ph:{title:'タイトル'},
+  front:()=>{
+    let s=cut(120,120)+box(8,8,104,13)+T(12,16.5,'管理番号　'+V.no,3.4,{anchor:'start',w:62})+T(108,16.5,ymText(),3.4,{anchor:'end',w:36})
+      +T(60,34,V.title,5.6,{w:104,wrap:1,bold:1})+box(10,42,100,58,0.25)+T(14,47.5,'中身',2.8,{anchor:'start'});
+    rows(7).forEach((t,i)=>s+=T(16,55+i*6.4,'・'+t,3.6,{anchor:'start',w:90}));
+    return s+T(60,110,V.co,4,{w:104});
+  },
+  cd:()=>(V.no?T(0,-44,'管理番号　'+V.no,3.2,{w:60}):'')
+    +T(0,-33,V.title,4.8,{w:chord(60,-33,4.8),wrap:1,bold:1})
+    +T(0,30,ymText(),3.8,{w:80})+T(0,40,V.co,4.2,{w:chord(60,40,4.2)})}
 };
+const OLD={spec:'chuden',specBack:'chuden',simple:'title',photo:'album'};
+
+let S={lay:'chuden',mode:'tray',ox:0,oy:0,d:{}};
+try{
+  const o=JSON.parse(localStorage.getItem('cdlabel')||'{}');
+  if(o.d)Object.assign(S,o);
+  else if(o.lay){ // 前の版で入れた内容を中電様式へ引き継ぐ
+    S.d.chuden={no:o.no||'',title:o.title||'',doc:o.doc||'',ym:o.ym||'',co:o.co||'',memo:o.memo??''};
+    if(o.photo)S.d.album={photo:o.photo};
+    Object.assign(S,{lay:OLD[o.lay]||'chuden',mode:o.mode||'tray',ox:o.ox||0,oy:o.oy||0});
+  }
+}catch(e){}
+if(!LAYS[S.lay])S.lay='chuden';
+for(const k in LAYS)S.d[k]={ym:YM,...LAYS[k].init,...S.d[k]};
+const save=()=>{try{localStorage.setItem('cdlabel',JSON.stringify(S))}catch(e){}};
+
+// cur = いま描いているレイアウト（見本を描くときに切りかえる）
+let cur='chuden';
+const D=()=>S.d[cur];
+const ymText=()=>{const[y,m]=(D().ym||'').split('-');
+  if(!y)return LAYS[cur].zen?'○○○○年○○月':'';
+  return LAYS[cur].zen?full(y)+'年'+full(String(+m))+'月':y+'年'+(+m)+'月'};
+const V=new Proxy({},{get:(_,k)=>D()[k]||(LAYS[cur].ph||{})[k]||''});
+
 function img(x,y,w,h){
-  return S.photo?`<image href="${S.photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+  return D().photo?`<image href="${D().photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
     :`<g class="guide"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4e8ee"/>`+T(x+w/2,y+h/2+1.5,'写真をえらぶ',4,{})+'</g>';
 }
 // 縦書き：1文字ずつ置く（フォントやブラウザで文字が重ならないように）
@@ -185,7 +238,7 @@ function back(){
   s+=vert(sp/2,4,spine,3.6,110)+vert(W-sp/2,4,spine,3.6,110);
   s+=T(W/2,18,V.title,4.4,{w:128,wrap:1})+T(W/2,27,V.doc,5,{});
   s+=`<line x1="20" y1="33" x2="${W-20}" y2="33" stroke="#000" stroke-width="0.25"/>`;
-  (S.memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{anchor:'start',w:110}));
+  (D().memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{anchor:'start',w:110}));
   s+=T(W/2,H-16,ymText(),4,{})+T(W/2,H-8,V.co,4.4,{w:128});
   return s;
 }
@@ -228,9 +281,7 @@ function mount(box,el){box.appendChild(el);fit(el);return el}
 
 let pv={};
 function render(){
-  const L=LAYS[S.lay];
-  document.getElementById('photoBox').classList.toggle('show',!!L.photo);
-  document.getElementById('memoBox').classList.toggle('show',!!L.back);
+  cur=S.lay;const L=LAYS[cur];
   const pc=document.getElementById('pvCase');pc.innerHTML='';
   pv.front=mount(pc,svg('0 0 120 120','100%','',L.front(),'big'));
   pv.back=L.back?mount(pc,svg('0 0 151 118','100%','',back(),'big back')):null;
@@ -241,17 +292,18 @@ function render(){
   if(!box.children.length){
     for(const k in LAYS){
       const b=document.createElement('button');b.className='lay';b.dataset.k=k;b.type='button';
-      b.innerHTML=`<div class="th" style="display:flex;gap:4px"></div>${LAYS[k].name}`;
-      b.onclick=()=>{S.lay=k;save();render()};box.appendChild(b);
+      b.innerHTML=`<div class="th" style="display:flex;gap:4px"></div><span class="nm">${LAYS[k].name}</span>`;
+      b.onclick=()=>{S.lay=k;save();fill();render()};box.appendChild(b);
     }
   }
   [...box.children].forEach(b=>{
     b.classList.toggle('on',b.dataset.k===S.lay);
     const th=b.querySelector('.th');th.innerHTML='';
-    const L2=LAYS[b.dataset.k];
+    cur=b.dataset.k;const L2=LAYS[cur];
     mount(th,svg('-2 -2 124 124','50%','',`<rect width="120" height="120" fill="#fff"/>`+L2.front()));
     mount(th,svg('-61 -61 122 122','50%','',cdGuide+L2.cd()));
   });
+  cur=S.lay;
   document.getElementById('cdHint').textContent=S.mode==='tray'
     ?'印刷画面で「システムダイアログで印刷」→ 用紙：CD/DVD・トレイにCDをのせて印刷'
     :'印刷画面の倍率は「100％」。はじめは普通紙で試して位置を確かめます';
@@ -290,19 +342,29 @@ document.getElementById('pCd').onclick=()=>{
 document.querySelectorAll('#cdMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});
 
 /* ---------- 入力 ---------- */
-for(const k of['no','title','doc','ym','co','memo','ox','oy']){
-  const e=document.getElementById(k);e.value=S[k]??'';
-  e.addEventListener('input',()=>{S[k]=e.value;save();render()});
+const KEYS=['no','title','doc','ym','co','memo'];
+// えらんだレイアウトの入力欄だけ出して、名前と中身を入れかえる
+function fill(){
+  const L=LAYS[S.lay],d=S.d[S.lay];
+  document.querySelectorAll('.f').forEach(f=>{
+    const k=f.dataset.k,on=k in L.f;f.classList.toggle('show',on);
+    if(!on)return;f.querySelector('label').textContent=L.f[k];
+    if(k==='photo')return;
+    const e=document.getElementById(k);e.value=d[k]??'';e.placeholder=(L.ph||{})[k]||'';
+  });
 }
+for(const k of KEYS)document.getElementById(k).addEventListener('input',e=>{S.d[S.lay][k]=e.target.value;save();render()});
+for(const k of['ox','oy']){const e=document.getElementById(k);e.value=S[k]??0;e.addEventListener('input',()=>{S[k]=e.value;save()})}
+fill();
 document.getElementById('ph').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   const im=new Image();im.onload=()=>{
     const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');
     c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    S.photo=c.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(im.src);save();render();
+    S.d[S.lay].photo=c.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(im.src);save();render();
   };im.src=URL.createObjectURL(f);
 };
-document.getElementById('phClear').onclick=()=>{S.photo='';document.getElementById('ph').value='';save();render()};
+document.getElementById('phClear').onclick=()=>{S.d[S.lay].photo='';document.getElementById('ph').value='';save();render()};
 render();
 if(document.fonts)document.fonts.ready.then(render);
 }
