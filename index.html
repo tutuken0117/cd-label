@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDラベル・ケース台紙</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1d2430;--sub:#5c6878;--line:#d5dbe3;--acc:#1f6fb2;--acc2:#e8f1fa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Yu Gothic UI","Meiryo",system-ui,sans-serif}
+header{background:#1d2430;color:#fff;padding:12px 24px;font-size:20px;font-weight:700;display:flex;align-items:center;gap:12px}
+header small{font-weight:400;font-size:14px;opacity:.75}
+main{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:20px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 1px 3px #0001}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 b{background:var(--acc);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:15px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 3px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{height:84px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.lays{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lay{border:2px solid var(--line);border-radius:10px;padding:6px;background:#fff;cursor:pointer;text-align:center;font:inherit;font-size:13px;color:var(--ink)}
+.lay svg{width:100%;height:auto;display:block;background:#f7f8fa;border-radius:6px}
+.lay.on{border-color:var(--acc);background:var(--acc2);font-weight:700}
+.pv{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:1100px){.pv{grid-template-columns:1fr}}
+.pv .card{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pv svg.big{width:100%;max-width:460px;height:auto;background:#fff;box-shadow:0 2px 10px #0002}
+.pv svg.cd{background:transparent;box-shadow:none}
+.pv svg.back{max-width:560px}
+.btn{font:inherit;font-size:18px;font-weight:700;border:0;border-radius:10px;padding:14px 28px;background:var(--acc);color:#fff;cursor:pointer;min-width:240px}
+.btn:hover{filter:brightness(1.1)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:#fff;padding:9px 14px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--acc);color:#fff}
+.hint{font-size:13px;color:var(--sub);text-align:center;margin:0}
+details{font-size:13px;color:var(--sub)}
+details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
+.photo{display:none}.photo.show{display:block}
+.memo{display:none}.memo.show{display:block}
+.sm{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;margin-top:6px}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  header,main{display:none!important}
+  #print{display:block}
+  #print svg{display:block}
+}
+</style>
+<style id="pagesize"></style>
+</head>
+<body>
+<header>CDラベル・ケース台紙 <small>入力 → 様式をえらぶ → 印刷</small></header>
+<main>
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="card">
+      <h2><b>1</b>内容を入れる</h2>
+      <label for="no">契約番号</label><input id="no">
+      <label for="title">工事件名</label><input id="title">
+      <label for="doc">書類名</label><input id="doc">
+      <label for="ym">年月</label><input id="ym" type="month">
+      <label for="co">会社名</label><input id="co">
+      <div class="memo" id="memoBox"><label for="memo">中身（背ラベルに印刷）</label><textarea id="memo"></textarea></div>
+      <div class="photo" id="photoBox"><label for="ph">写真</label><input id="ph" type="file" accept="image/*"><button class="sm" id="phClear" type="button">写真を外す</button></div>
+    </section>
+    <section class="card">
+      <h2><b>2</b>様式をえらぶ</h2>
+      <div class="lays" id="lays"></div>
+    </section>
+  </div>
+  <div>
+    <h2 style="margin:0 0 12px"><b style="background:var(--acc);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:15px">3</b>印刷する</h2>
+    <div class="pv">
+      <section class="card">
+        <div style="font-weight:700">ケースの台紙</div>
+        <div id="pvCase" style="display:grid;gap:14px;justify-items:center;width:100%"></div>
+        <button class="btn" id="pCase">台紙を印刷（A4）</button>
+        <p class="hint">A4普通紙に印刷して、線にそって切ります</p>
+      </section>
+      <section class="card">
+        <div style="font-weight:700">CD</div>
+        <div id="pvCd" style="width:100%;display:grid;justify-items:center"></div>
+        <div class="seg" id="cdMode">
+          <button data-m="tray" class="on">CDに直接（EP-703A）</button>
+          <button data-m="seal">A4のCDシール</button>
+        </div>
+        <button class="btn" id="pCd">CDを印刷</button>
+        <p class="hint" id="cdHint"></p>
+        <details><summary>位置がずれたとき</summary>
+          右へ <input id="ox" type="number" step="0.5" value="0"> mm
+          下へ <input id="oy" type="number" step="0.5" value="0"> mm
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="print"></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const FONT='"MS Mincho","ＭＳ 明朝","Yu Mincho","游明朝","Hiragino Mincho ProN","IPAMincho",serif';
+const PT=0.3528; // 1pt in mm
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const full=s=>String(s).replace(/[0-9]/g,d=>String.fromCharCode(d.charCodeAt(0)+0xFEE0));
+
+const now=new Date(),DEF={no:'',title:'',doc:'工事報告書',ym:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'),co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真',photo:'',lay:'spec',mode:'tray',ox:0,oy:0};
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('cdlabel')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('cdlabel',JSON.stringify(S))}catch(e){}};
+
+const ymText=()=>{const[y,m]=(S.ym||'').split('-');return y?full(y)+'年'+full(String(+m))+'月':'○○○○年○○月'};
+// 空のときは記入例と同じ「○○」で見せる
+const V=new Proxy({},{get:(_,k)=>S[k]||({no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'}[k]??'')});
+
+// text: x,y = baseline-center; size in mm; w = max width
+function T(x,y,str,size,o={}){
+  if(!str)return'';
+  const a=o.anchor||'middle';
+  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" data-w="${o.w||999}" ${o.ul?'data-ul="1"':''} ${o.wrap?'data-wrap="1"':''} ${o.v?'class="vt"':''} ${o.bold?'font-weight="bold"':''}>${esc(str)}</text>`;
+}
+const chord=(R,y,fs)=>2*Math.sqrt(Math.max(0,R*R-(Math.abs(y)+fs)**2))-10;
+
+/* ---------- 部品 ---------- */
+const cut=(w,h)=>`<rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#999" stroke-width="0.2" class="cutline"/>`;
+function stamps(x,y){ // 課長・副長・担当者 押印欄
+  const cw=14,hh=4.5,bh=15;let s='';
+  ['課 長','副 長','担当者'].forEach((t,i)=>{
+    s+=`<rect x="${x+i*cw}" y="${y}" width="${cw}" height="${hh+bh}" fill="none" stroke="#000" stroke-width="0.25"/>`;
+    s+=T(x+i*cw+cw/2,y+3.3,t,2.5);
+  });
+  return s+`<line x1="${x}" y1="${y+hh}" x2="${x+3*cw}" y2="${y+hh}" stroke="#000" stroke-width="0.25"/>`;
+}
+const recv=(x,y)=>T(x,y,'受　領　日：　　　．　　．',2.6,{anchor:'start'})+T(x,y+4.5,'検査合格日：　　　．　　．',2.6,{anchor:'start'});
+
+/* ---------- 様式 ----------
+   front(): 台紙 120×120mm（0..120）
+   cd():    CD 中心(0,0) 半径60mm
+   back():  背ラベル 151×118mm（任意） */
+const LAYS={
+ spec:{name:'仕様書の様式',
+  front:()=>cut(120,120)+recv(68,9)+stamps(71,16)
+    +T(6,20,'契約№'+V.no,4.9,{anchor:'start',ul:1,w:60})
+    +T(60,54,V.title,4.2,{w:108,wrap:1})+T(60,63,V.doc,5.6,{w:100})
+    +T(60,86,ymText(),5,{w:100})+T(60,104,V.co,4.9,{w:108}),
+  cd:()=>T(-34,-40,'契約№'+V.no,3.4,{anchor:'start',ul:1,w:70})
+    +T(0,-33,V.title,3.4,{w:chord(60,-33,3.4),wrap:1})+T(0,-24,V.doc,4.6,{w:70})
+    +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
+ specBack:{name:'仕様書の様式＋背ラベル',back:true,
+  front:()=>LAYS.spec.front(), cd:()=>LAYS.spec.cd()},
+ simple:{name:'シンプル',
+  front:()=>cut(120,120)+T(60,16,'契約№'+V.no,3.6,{w:100})
+    +`<line x1="14" y1="40" x2="106" y2="40" stroke="#000" stroke-width="0.3"/>`
+    +T(60,52,V.title,4.6,{w:104,wrap:1})+T(60,66,V.doc,7,{w:100,bold:1})
+    +`<line x1="14" y1="74" x2="106" y2="74" stroke="#000" stroke-width="0.3"/>`
+    +T(60,92,ymText(),4.6,{w:100})+T(60,104,V.co,5,{w:108}),
+  cd:()=>T(0,-42,'契約№'+V.no,3.2,{w:60})
+    +T(0,-32,V.title,3.6,{w:chord(60,-32,3.6),wrap:1})+T(0,-21,V.doc,5.6,{w:70,bold:1})
+    +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
+ photo:{name:'写真入り',photo:true,
+  front:()=>cut(120,120)+T(6,11,'契約№'+V.no,3.4,{anchor:'start',ul:1,w:60})
+    +T(60,24,V.title,4.2,{w:108,wrap:1})+T(60,32,V.doc,5.4,{w:100})
+    +img(10,38,100,52)
+    +T(60,101,ymText(),4.2,{w:100})+T(60,111,V.co,4.6,{w:108}),
+  cd:()=>`<clipPath id="cap"><path d="M-56.28,-14 A58,58 0 0 1 56.28,-14 Z"/></clipPath>`
+    +(S.photo?`<image href="${S.photo}" x="-58" y="-58" width="116" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#cap)"/>`:`<g class="guide"><path d="M-56.28,-14 A58,58 0 0 1 56.28,-14 Z" fill="#e4e8ee"/>`+T(0,-30,'写真をえらぶ',4,{})+'</g>')
+    +T(0,17,'契約№'+V.no,2.8,{w:60})+T(0,25,V.title,3.4,{w:chord(60,25,3.4),wrap:1})
+    +T(0,33,V.doc,4.2,{w:70})+T(0,41,ymText(),3.4,{w:70})+T(0,49,V.co,3.8,{w:chord(60,49,3.8)})}
+};
+function img(x,y,w,h){
+  return S.photo?`<image href="${S.photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
+    :`<g class="guide"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4e8ee"/>`+T(x+w/2,y+h/2+1.5,'写真をえらぶ',4,{})+'</g>';
+}
+// 背ラベル（ジュエルケース裏：151×118、背 6.5mm）
+function back(){
+  const sp=6.5,W=151,H=118,spine=`${V.title}　${ymText()}`;
+  let s=cut(W,H)+`<line x1="${sp}" y1="0" x2="${sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/><line x1="${W-sp}" y1="0" x2="${W-sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/>`;
+  s+=T(sp/2,4,spine,3.6,{v:1,w:110})+T(W-sp/2,4,spine,3.6,{v:1,w:110});
+  s+=T(W/2,18,V.title,4.4,{w:128,wrap:1})+T(W/2,27,V.doc,5,{});
+  s+=`<line x1="20" y1="33" x2="${W-20}" y2="33" stroke="#000" stroke-width="0.25"/>`;
+  (S.memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{anchor:'start',w:110}));
+  s+=T(W/2,H-16,ymText(),4,{})+T(W/2,H-8,V.co,4.4,{w:128});
+  return s;
+}
+
+/* ---------- 描画 ---------- */
+function svg(vb,w,h,inner,cls){
+  const e=document.createElementNS(NS,'svg');
+  e.setAttribute('viewBox',vb);e.setAttribute('width',w);if(h)e.setAttribute('height',h);
+  e.setAttribute('font-family',FONT);if(cls)e.setAttribute('class',cls);
+  e.innerHTML=inner;return e;
+}
+// 文字を枠に収める（縮める・長いときは2行）
+function fit(root){
+  root.querySelectorAll('text').forEach(t=>{
+    if(t.classList.contains('vt')){t.setAttribute('writing-mode','tb');t.setAttribute('text-anchor','start');t.setAttribute('glyph-orientation-vertical','0');t.style.writingMode='vertical-rl';t.style.textOrientation='upright';t.setAttribute('dominant-baseline','central')}
+    const w=+t.dataset.w;let fs=+t.getAttribute('font-size');
+    let len=t.getComputedTextLength();
+    if(len>w){
+      const nfs=fs*w/len;
+      if(t.dataset.wrap&&nfs<fs*0.72){
+        const s=t.textContent;let cut=Math.round(s.length/2);
+        const m=s.search(/(および|及び|ならびに|　| )/);
+        if(m>s.length*0.3&&m<s.length*0.7)cut=m;
+        const x=t.getAttribute('x'),y=+t.getAttribute('y'),a=s.slice(0,cut),b=s.slice(cut).replace(/^[　 ]/,'');
+        t.textContent=a.length>b.length?a:b;let l2=t.getComputedTextLength();
+        const f2=Math.min(fs,fs*w/l2);
+        t.setAttribute('font-size',f2);t.setAttribute('y',y-f2*0.6);
+        t.innerHTML=`<tspan x="${x}">${esc(a)}</tspan><tspan x="${x}" dy="${f2*1.25}">${esc(b)}</tspan>`;
+      }else t.setAttribute('font-size',nfs);
+    }
+    if(t.dataset.ul){
+      const b=t.getBBox(),l=document.createElementNS(NS,'line');
+      const y=+t.getAttribute('y')+0.9;
+      l.setAttribute('x1',b.x);l.setAttribute('x2',b.x+b.width);l.setAttribute('y1',y);l.setAttribute('y2',y);
+      l.setAttribute('stroke','#000');l.setAttribute('stroke-width','0.25');t.after(l);
+    }
+  });
+}
+const cdGuide=`<circle r="60" fill="#fff" stroke="#9aa6b5" stroke-width="0.4" class="guide"/><circle r="11" fill="#eef1f4" stroke="#9aa6b5" stroke-width="0.4" class="guide"/><circle r="7.5" fill="#fff" stroke="#c5ccd6" stroke-width="0.3" class="guide"/>`;
+function mount(box,el){box.appendChild(el);fit(el);return el}
+
+let pv={};
+function render(){
+  const L=LAYS[S.lay];
+  document.getElementById('photoBox').classList.toggle('show',!!L.photo);
+  document.getElementById('memoBox').classList.toggle('show',!!L.back);
+  const pc=document.getElementById('pvCase');pc.innerHTML='';
+  pv.front=mount(pc,svg('0 0 120 120','100%','',L.front(),'big'));
+  pv.back=L.back?mount(pc,svg('0 0 151 118','100%','',back(),'big back')):null;
+  const pd=document.getElementById('pvCd');pd.innerHTML='';
+  pv.cd=mount(pd,svg('-61 -61 122 122','100%','',cdGuide+L.cd(),'big cd'));
+  // 様式の見本
+  const box=document.getElementById('lays');
+  if(!box.children.length){
+    for(const k in LAYS){
+      const b=document.createElement('button');b.className='lay';b.dataset.k=k;b.type='button';
+      b.innerHTML=`<div class="th" style="display:flex;gap:4px"></div>${LAYS[k].name}`;
+      b.onclick=()=>{S.lay=k;save();render()};box.appendChild(b);
+    }
+  }
+  [...box.children].forEach(b=>{
+    b.classList.toggle('on',b.dataset.k===S.lay);
+    const th=b.querySelector('.th');th.innerHTML='';
+    const L2=LAYS[b.dataset.k];
+    mount(th,svg('-2 -2 124 124','50%','',`<rect width="120" height="120" fill="#fff"/>`+L2.front()));
+    mount(th,svg('-61 -61 122 122','50%','',cdGuide+L2.cd()));
+  });
+  document.getElementById('cdHint').textContent=S.mode==='tray'
+    ?'印刷画面で「システムダイアログで印刷」→ 用紙：CD/DVD・トレイにCDをのせて印刷'
+    :'印刷画面の倍率は「100％」。はじめは普通紙で試して位置を確かめます';
+  document.querySelectorAll('#cdMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
+}
+
+/* ---------- 印刷 ---------- */
+function nest(src,x,y,w,h,vb){
+  const c=src.cloneNode(true);
+  c.querySelectorAll('.guide').forEach(e=>e.remove());
+  c.removeAttribute('class');c.setAttribute('x',x);c.setAttribute('y',y);c.setAttribute('width',w);c.setAttribute('height',h);c.setAttribute('viewBox',vb);
+  return c.outerHTML;
+}
+function marks(x,y,w,h){ // トンボ
+  const d=3,g=1.5;let s='';
+  for(const[px,py,sx,sy]of[[x,y,-1,-1],[x+w,y,1,-1],[x,y+h,-1,1],[x+w,y+h,1,1]])
+    s+=`<path d="M${px+sx*g},${py}h${sx*d}M${px},${py+sy*g}v${sy*d}" stroke="#000" stroke-width="0.2"/>`;
+  return s;
+}
+function doPrint(pw,ph,inner){
+  document.getElementById('pagesize').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
+  const p=document.getElementById('print');
+  p.innerHTML=`<svg xmlns="${NS}" width="${pw}mm" height="${ph-0.5}mm" viewBox="0 0 ${pw} ${ph-0.5}" font-family='${FONT}'>${inner}</svg>`;
+  setTimeout(()=>window.print(),50);
+}
+document.getElementById('pCase').onclick=()=>{
+  let s=nest(pv.front,45,15,120,120,'0 0 120 120')+marks(45,15,120,120);
+  if(pv.back)s+=nest(pv.back,29.5,155,151,118,'0 0 151 118')+marks(29.5,155,151,118);
+  doPrint(210,297,s);
+};
+document.getElementById('pCd').onclick=()=>{
+  const ox=+S.ox||0,oy=+S.oy||0;
+  if(S.mode==='tray')doPrint(120,120.5,nest(pv.cd,ox,oy,120,120,'-60 -60 120 120'));
+  else doPrint(210,297,nest(pv.cd,45+ox,88.5+oy,120,120,'-60 -60 120 120'));
+};
+document.querySelectorAll('#cdMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});
+
+/* ---------- 入力 ---------- */
+for(const k of['no','title','doc','ym','co','memo','ox','oy']){
+  const e=document.getElementById(k);e.value=S[k]??'';
+  e.addEventListener('input',()=>{S[k]=e.value;save();render()});
+}
+document.getElementById('ph').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image();im.onload=()=>{
+    const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    S.photo=c.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(im.src);save();render();
+  };im.src=URL.createObjectURL(f);
+};
+document.getElementById('phClear').onclick=()=>{S.photo='';document.getElementById('ph').value='';save();render()};
+render();
+if(document.fonts)document.fonts.ready.then(render);
+}
+</script>
+</body>
+</html>
