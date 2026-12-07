@@ -118,7 +118,7 @@ const V=new Proxy({},{get:(_,k)=>S[k]||({no:'○○○○○○○',title:'○�
 function T(x,y,str,size,o={}){
   if(!str)return'';
   const a=o.anchor||'middle';
-  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" data-w="${o.w||999}" ${o.ul?'data-ul="1"':''} ${o.wrap?'data-wrap="1"':''} ${o.v?'class="vt"':''} ${o.bold?'font-weight="bold"':''}>${esc(str)}</text>`;
+  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" data-w="${o.w||999}" ${o.ul?'data-ul="1"':''} ${o.wrap?'data-wrap="1"':''} ${o.bold?'font-weight="bold"':''}>${esc(str)}</text>`;
 }
 const chord=(R,y,fs)=>2*Math.sqrt(Math.max(0,R*R-(Math.abs(y)+fs)**2))-10;
 
@@ -172,11 +172,17 @@ function img(x,y,w,h){
   return S.photo?`<image href="${S.photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`
     :`<g class="guide"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4e8ee"/>`+T(x+w/2,y+h/2+1.5,'写真をえらぶ',4,{})+'</g>';
 }
+// 縦書き：1文字ずつ置く（フォントやブラウザで文字が重ならないように）
+function vert(x,top,str,size,len){
+  const cs=[...String(str)],f=Math.min(size,len/Math.max(1,cs.length));
+  return cs.map((c,i)=>{const y=top+(i+0.5)*f;
+    return `<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" data-w="999"${/[ー－\-〜～…（）()「」]/.test(c)?` transform="rotate(90 ${x} ${y})"`:''}>${esc(c)}</text>`}).join('');
+}
 // 背ラベル（ジュエルケース裏：151×118、背 6.5mm）
 function back(){
   const sp=6.5,W=151,H=118,spine=`${V.title}　${ymText()}`;
   let s=cut(W,H)+`<line x1="${sp}" y1="0" x2="${sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/><line x1="${W-sp}" y1="0" x2="${W-sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/>`;
-  s+=T(sp/2,4,spine,3.6,{v:1,w:110})+T(W-sp/2,4,spine,3.6,{v:1,w:110});
+  s+=vert(sp/2,4,spine,3.6,110)+vert(W-sp/2,4,spine,3.6,110);
   s+=T(W/2,18,V.title,4.4,{w:128,wrap:1})+T(W/2,27,V.doc,5,{});
   s+=`<line x1="20" y1="33" x2="${W-20}" y2="33" stroke="#000" stroke-width="0.25"/>`;
   (S.memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{anchor:'start',w:110}));
@@ -194,7 +200,6 @@ function svg(vb,w,h,inner,cls){
 // 文字を枠に収める（縮める・長いときは2行）
 function fit(root){
   root.querySelectorAll('text').forEach(t=>{
-    if(t.classList.contains('vt')){t.setAttribute('writing-mode','tb');t.setAttribute('text-anchor','start');t.setAttribute('glyph-orientation-vertical','0');t.style.writingMode='vertical-rl';t.style.textOrientation='upright';t.setAttribute('dominant-baseline','central')}
     const w=+t.dataset.w;let fs=+t.getAttribute('font-size');
     let len=t.getComputedTextLength();
     if(len>w){
