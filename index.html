@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CDラベル・ケース台紙</title>
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d2430">
 <style>
@@ -66,7 +66,7 @@ details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
 <style id="pagesize"></style>
 </head>
 <body>
-<header><img src="icons/icon.svg" alt="" width="28" height="28" onerror="this.remove()">CDラベル・ケース台紙 <small>入力 → レイアウトをえらぶ → 印刷</small></header>
+<header><img src="icons/icon.svg?v=2" alt="" width="28" height="28" onerror="this.remove()">CDラベル・ケース台紙 <small>入力 → レイアウトをえらぶ → 印刷</small></header>
 <main>
   <div style="display:grid;gap:20px;align-content:start">
     <section class="card">
@@ -174,7 +174,7 @@ const rows=n=>(D().memo||'').split('\n').filter(l=>l.trim()).slice(0,n);
    back:    背ラベル 151×118mm も作る */
 const LAYS={
  chuden:{name:'中電様式',back:true,zen:true,
-  f:{no:'契約番号',title:'工事件名',doc:'書類名',co:'会社名',ym:'年月',memo:'中身（背ラベルに印刷）'},
+  f:{no:'契約番号',title:'工事件名',doc:'書類名',co:'会社名',ym:'年月',memo:'CDに入っているもの（背ラベルに印刷）'},
   ph:{no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'},
   init:{title:'５００ｋＶ東山口幹線鉄塔敷地および巡視路草刈工事',doc:'工事報告書',co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真'},
   front:()=>cut(120,120)+recv(68,9)+stamps(71,16)
@@ -221,12 +221,12 @@ const LAYS={
     return s+T(60,113,ymText(),3.2,{k:'ym',w:100});
   },
   cd:()=>T(0,-30,V.title,6,{k:'title',w:chord(60,-30,6),wrap:1,bold:1})+T(0,-20,V.co,4,{k:'co',w:80})+T(0,40,ymText(),3.4,{k:'ym',w:70})},
- data:{name:'データ保管（中身の一覧）',back:true,
-  f:{no:'管理番号',title:'タイトル',co:'名前・部署',ym:'年月',memo:'中身（1行に1つ）'},
+ data:{name:'データ保管（一覧つき）',back:true,
+  f:{no:'管理番号',title:'タイトル',co:'名前・部署',ym:'年月',memo:'CDに入っているもの（1行に1つ）'},
   ph:{title:'タイトル'},
   front:()=>{
     let s=cut(120,120)+box(8,8,104,13)+T(12,16.5,'管理番号　'+V.no,3.4,{k:'no',anchor:'start',w:62})+T(108,16.5,ymText(),3.4,{k:'ym',anchor:'end',w:36})
-      +T(60,34,V.title,5.6,{k:'title',w:104,wrap:1,bold:1})+box(10,42,100,58,0.25)+T(14,47.5,'中身',2.8,{anchor:'start'});
+      +T(60,34,V.title,5.6,{k:'title',w:104,wrap:1,bold:1})+box(10,42,100,58,0.25)+T(14,47.5,'入っているもの',2.8,{anchor:'start'});
     rows(7).forEach((t,i)=>s+=T(16,55+i*6.4,'・'+t,3.6,{k:'memo',anchor:'start',w:90}));
     return s+T(60,110,V.co,4,{k:'co',w:104});
   },
@@ -388,7 +388,7 @@ document.getElementById('pCd').onclick=()=>{
 document.querySelectorAll('#cdMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});
 
 /* ---------- 文字の書式（ツールバー） ---------- */
-const NAMES={no:'番号',title:'件名・タイトル',doc:'書類名',ym:'年月',co:'会社名・名前',memo:'中身'};
+const NAMES={no:'番号',title:'件名・タイトル',doc:'書類名',ym:'年月',co:'会社名・名前',memo:'入っているもの'};
 const FONTS=[['','おまかせ（明朝）'],['"MS Mincho","ＭＳ 明朝"','ＭＳ 明朝'],['"MS PMincho","ＭＳ Ｐ明朝"','ＭＳ Ｐ明朝'],['"Yu Mincho","游明朝"','游明朝'],
  ['"BIZ UDMincho","BIZ UD明朝"','BIZ UD明朝'],['"HGMinchoE","HG明朝E"','HG明朝E'],['"MS Gothic","ＭＳ ゴシック"','ＭＳ ゴシック'],['"MS PGothic","ＭＳ Ｐゴシック"','ＭＳ Ｐゴシック'],
  ['"Yu Gothic","游ゴシック"','游ゴシック'],['"Meiryo","メイリオ"','メイリオ'],['"BIZ UDGothic","BIZ UDゴシック"','BIZ UDゴシック'],['"HGGothicE","HGｺﾞｼｯｸE"','HGゴシックE'],
@@ -434,7 +434,7 @@ function fill(){
   const L=LAYS[S.lay],d=S.d[S.lay];
   document.querySelectorAll('.f').forEach(f=>{
     const k=f.dataset.k,on=k in L.f||(k==='memo'&&S.bk[S.lay]);f.classList.toggle('show',on);
-    if(!on)return;f.querySelector('label').textContent=L.f[k]||'中身（背ラベルに印刷）';
+    if(!on)return;f.querySelector('label').textContent=L.f[k]||'CDに入っているもの（背ラベルに印刷）';
     if(k==='photo')return;
     const e=document.getElementById(k);e.value=d[k]??'';e.placeholder=(L.ph||{})[k]||'';
   });
