@@ -47,6 +47,15 @@ details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
 #saved{margin-left:auto;font-size:13px;font-weight:400;color:#2e7d4f;opacity:0;transition:opacity .3s}#saved.on{opacity:1}
 .sm{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;margin-top:6px}
 #print{display:none}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:14px}
+.tb .who{font-size:14px;font-weight:700;color:var(--acc);min-width:7em}
+.tb select{font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:13em}
+.tb button{font:inherit;font-size:14px;min-width:34px;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink);display:inline-grid;place-items:center}
+.tb button:hover{background:var(--acc2)}.tb button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tb .grp{display:inline-flex}.tb .grp button{border-radius:0;margin-left:-1px}.tb .grp button:first-child{border-radius:6px 0 0 6px;margin:0}.tb .grp button:last-child{border-radius:0 6px 6px 0}
+.tb .tip{font-size:12px;color:var(--sub);margin-left:auto}
+.pv text[data-k]{cursor:pointer}.pv text.sel{fill:#1f6fb2}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin:0;cursor:pointer}.chk input{width:20px;height:20px}
 @media print{
   body{background:#fff}
   header,main{display:none!important}
@@ -77,10 +86,21 @@ details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
   </div>
   <div>
     <h2 style="margin:0 0 12px"><b style="background:var(--acc);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:15px">3</b>印刷する</h2>
+    <div class="tb" id="tb">
+      <span class="who" id="tbWho">全部の文字</span>
+      <select id="tbFont" title="字体"></select>
+      <span class="grp"><button data-a="s-" title="小さく">A－</button><button data-a="s+" title="大きく">A＋</button></span>
+      <button data-a="b" title="太字"><b>B</b></button>
+      <span class="grp"><button data-a="al-l" title="左ぞろえ"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="2" width="14" height="2" fill="currentColor"/><rect x="1" y="6" width="9" height="2" fill="currentColor"/><rect x="1" y="10" width="14" height="2" fill="currentColor"/><rect x="1" y="14" width="9" height="2" fill="currentColor"/></svg></button><button data-a="al-c" title="中央ぞろえ"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="2" width="14" height="2" fill="currentColor"/><rect x="3.5" y="6" width="9" height="2" fill="currentColor"/><rect x="1" y="10" width="14" height="2" fill="currentColor"/><rect x="3.5" y="14" width="9" height="2" fill="currentColor"/></svg></button><button data-a="al-r" title="右ぞろえ"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="2" width="14" height="2" fill="currentColor"/><rect x="6" y="6" width="9" height="2" fill="currentColor"/><rect x="1" y="10" width="14" height="2" fill="currentColor"/><rect x="6" y="14" width="9" height="2" fill="currentColor"/></svg></button></span>
+      <span class="grp"><button data-a="up" title="上へ">↑</button><button data-a="dn" title="下へ">↓</button><button data-a="lf" title="左へ">←</button><button data-a="rt" title="右へ">→</button></span>
+      <button data-a="reset" title="書式を元に戻す">元に戻す</button>
+      <span class="tip">見本の文字を押すと、その文字だけ変えられます</span>
+    </div>
     <div class="pv">
       <section class="card">
         <div style="font-weight:700">ケースの台紙</div>
         <div id="pvCase" style="display:grid;gap:14px;justify-items:center;width:100%"></div>
+        <label class="chk"><input type="checkbox" id="backOn"> 背ラベルも作る</label>
         <button class="btn" id="pCase">台紙を印刷（A4）</button>
         <p class="hint">A4普通紙に印刷して、線にそって切ります</p>
       </section>
@@ -114,8 +134,19 @@ const full=s=>String(s).replace(/[0-9]/g,d=>String.fromCharCode(d.charCodeAt(0)+
 // text: x,y = baseline-center; size in mm; w = max width
 function T(x,y,str,size,o={}){
   if(!str)return'';
-  const a=o.anchor||'middle';
-  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" data-w="${o.w||999}" ${o.ul?'data-ul="1"':''} ${o.wrap?'data-wrap="1"':''} ${o.bold?'font-weight="bold"':''}>${esc(str)}</text>`;
+  let a=o.anchor||'middle';const w=o.w||999,st=sty(o.k);
+  if(st.al&&w<999){ // そろえ：左・中・右（枠の幅の中で）
+    const L=a==='middle'?x-w/2:a==='end'?x-w:x;
+    x=st.al==='l'?L:st.al==='r'?L+w:L+w/2;a={l:'start',c:'middle',r:'end'}[st.al];
+  }
+  x+=st.dx;y+=st.dy;size*=st.s;
+  const b=st.b??o.bold;
+  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" data-w="${w}" ${o.k?`data-k="${o.k}"`:''} ${st.f?`font-family='${st.f}'`:''} ${o.ul?'data-ul="1"':''} ${o.wrap?'data-wrap="1"':''} ${b?'font-weight="bold"':''}>${esc(str)}</text>`;
+}
+// 文字の書式：全部（*）と、その文字だけの設定を合わせる
+function sty(k){
+  const t=(S.st&&S.st[cur])||{},A=t['*']||{},K=(k&&t[k])||{};
+  return{f:K.f||A.f||'',s:(A.s||1)*(K.s||1),b:K.b??A.b,al:K.al||A.al||'',dx:(A.dx||0)+(K.dx||0),dy:(A.dy||0)+(K.dy||0)};
 }
 const chord=(R,y,fs)=>2*Math.sqrt(Math.max(0,R*R-(Math.abs(y)+fs)**2))-10;
 
@@ -147,65 +178,65 @@ const LAYS={
   ph:{no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'},
   init:{title:'５００ｋＶ東山口幹線鉄塔敷地および巡視路草刈工事',doc:'工事報告書',co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真'},
   front:()=>cut(120,120)+recv(68,9)+stamps(71,16)
-    +T(6,20,'契約№'+V.no,4.9,{anchor:'start',ul:1,w:60})
-    +T(60,54,V.title,4.2,{w:108,wrap:1})+T(60,63,V.doc,5.6,{w:100})
-    +T(60,86,ymText(),5,{w:100})+T(60,104,V.co,4.9,{w:108}),
-  cd:()=>T(-34,-40,'契約№'+V.no,3.4,{anchor:'start',ul:1,w:70})
-    +T(0,-33,V.title,3.4,{w:chord(60,-33,3.4),wrap:1})+T(0,-24,V.doc,4.6,{w:70})
-    +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
+    +T(6,20,'契約№'+V.no,4.9,{k:'no',anchor:'start',ul:1,w:60})
+    +T(60,54,V.title,4.2,{k:'title',w:108,wrap:1})+T(60,63,V.doc,5.6,{k:'doc',w:100})
+    +T(60,86,ymText(),5,{k:'ym',w:100})+T(60,104,V.co,4.9,{k:'co',w:108}),
+  cd:()=>T(-34,-40,'契約№'+V.no,3.4,{k:'no',anchor:'start',ul:1,w:70})
+    +T(0,-33,V.title,3.4,{k:'title',w:chord(60,-33,3.4),wrap:1})+T(0,-24,V.doc,4.6,{k:'doc',w:70})
+    +T(0,30,ymText(),4,{k:'ym',w:80})+T(0,40,V.co,4.6,{k:'co',w:chord(60,40,4.6)})},
  doc:{name:'提出書類（件名・書類名）',
   f:{no:'番号（なくてもよい）',title:'件名',doc:'書類名',co:'提出者・会社名',ym:'年月'},
   ph:{title:'件名',doc:'書類名'},
   front:()=>cut(120,120)+box(6,6,108,108,0.4)
-    +(V.no?T(12,18,'No. '+V.no,3.6,{anchor:'start',w:60}):'')
-    +T(60,50,V.title,4.8,{w:96,wrap:1})+T(60,66,V.doc,7.5,{w:96,bold:1})+line(20,72,100,72)
-    +T(60,92,ymText(),4.4,{w:96})+T(60,104,V.co,4.8,{w:96}),
-  cd:()=>(V.no?T(0,-45,'No. '+V.no,3.2,{w:50}):'')
-    +T(0,-34,V.title,3.8,{w:chord(60,-34,3.8),wrap:1})+T(0,-22,V.doc,5.6,{w:72,bold:1})
-    +T(0,30,ymText(),4,{w:80})+T(0,40,V.co,4.6,{w:chord(60,40,4.6)})},
+    +(V.no?T(12,18,'No. '+V.no,3.6,{k:'no',anchor:'start',w:60}):'')
+    +T(60,50,V.title,4.8,{k:'title',w:96,wrap:1})+T(60,66,V.doc,7.5,{k:'doc',w:96,bold:1})+line(20,72,100,72)
+    +T(60,92,ymText(),4.4,{k:'ym',w:96})+T(60,104,V.co,4.8,{k:'co',w:96}),
+  cd:()=>(V.no?T(0,-45,'No. '+V.no,3.2,{k:'no',w:50}):'')
+    +T(0,-34,V.title,3.8,{k:'title',w:chord(60,-34,3.8),wrap:1})+T(0,-22,V.doc,5.6,{k:'doc',w:72,bold:1})
+    +T(0,30,ymText(),4,{k:'ym',w:80})+T(0,40,V.co,4.6,{k:'co',w:chord(60,40,4.6)})},
  title:{name:'タイトルだけ',
   f:{title:'タイトル',ym:'年月（なくてもよい）'},
   ph:{title:'タイトル'},
-  front:()=>cut(120,120)+T(60,62,V.title,9,{w:104,wrap:1,bold:1})+T(60,100,ymText(),4.4,{w:100}),
-  cd:()=>T(0,-28,V.title,7,{w:chord(60,-28,7),wrap:1,bold:1})+T(0,38,ymText(),4.4,{w:80})},
+  front:()=>cut(120,120)+T(60,62,V.title,9,{k:'title',w:104,wrap:1,bold:1})+T(60,100,ymText(),4.4,{k:'ym',w:100}),
+  cd:()=>T(0,-28,V.title,7,{k:'title',w:chord(60,-28,7),wrap:1,bold:1})+T(0,38,ymText(),4.4,{k:'ym',w:80})},
  album:{name:'写真アルバム',
   f:{title:'タイトル',ym:'年月',photo:'写真'},
   ph:{title:'タイトル'},
   front:()=>img(0,0,120,120)+`<rect x="0" y="90" width="120" height="30" fill="#fff" opacity=".88"/>`
-    +T(60,103,V.title,6.4,{w:108,bold:1})+T(60,113.5,ymText(),3.8,{w:100})+cut(120,120),
+    +T(60,103,V.title,6.4,{k:'title',w:108,bold:1})+T(60,113.5,ymText(),3.8,{k:'ym',w:100})+cut(120,120),
   cd:()=>`<clipPath id="cdc"><circle r="60"/></clipPath>`
     +(D().photo?`<image href="${D().photo}" x="-60" y="-60" width="120" height="120" preserveAspectRatio="xMidYMid slice" clip-path="url(#cdc)"/>`
       :`<g class="guide"><circle r="60" fill="#e4e8ee"/>`+T(0,-30,'写真をえらぶ',4,{})+'</g>')
     +`<rect x="-60" y="21" width="120" height="25" fill="#fff" opacity=".88" clip-path="url(#cdc)"/>`
-    +T(0,33,V.title,5.4,{w:chord(60,33,5.4),bold:1})+T(0,42,ymText(),3.4,{w:70})
+    +T(0,33,V.title,5.4,{k:'title',w:chord(60,33,5.4),bold:1})+T(0,42,ymText(),3.4,{k:'ym',w:70})
     +`<circle r="11" fill="#eef1f4" stroke="#9aa6b5" stroke-width="0.4" class="guide"/>`},
  music:{name:'音楽CD（曲目つき）',
   f:{title:'タイトル',co:'アーティスト・名前',ym:'年月',memo:'曲目（1行に1曲）'},
   ph:{title:'タイトル'},
   front:()=>{
-    let s=cut(120,120)+T(60,20,V.title,6.4,{w:104,wrap:1,bold:1})+T(60,30,V.co,4.2,{w:104})+line(14,36,106,36,0.25);
+    let s=cut(120,120)+T(60,20,V.title,6.4,{k:'title',w:104,wrap:1,bold:1})+T(60,30,V.co,4.2,{k:'co',w:104})+line(14,36,106,36,0.25);
     const r=rows(16),two=r.length>8,h=Math.ceil(r.length/2);
     r.forEach((t,i)=>{const c=two&&i>=h?1:0,k=two?i-c*h:i;
-      s+=T(two?(c?63:10):20,46+k*(two?7:7.5),String(i+1).padStart(2,'0')+'　'+t,two?3.2:3.8,{anchor:'start',w:two?48:88})});
-    return s+T(60,113,ymText(),3.2,{w:100});
+      s+=T(two?(c?63:10):20,46+k*(two?7:7.5),String(i+1).padStart(2,'0')+'　'+t,two?3.2:3.8,{k:'memo',anchor:'start',w:two?48:88})});
+    return s+T(60,113,ymText(),3.2,{k:'ym',w:100});
   },
-  cd:()=>T(0,-30,V.title,6,{w:chord(60,-30,6),wrap:1,bold:1})+T(0,-20,V.co,4,{w:80})+T(0,40,ymText(),3.4,{w:70})},
+  cd:()=>T(0,-30,V.title,6,{k:'title',w:chord(60,-30,6),wrap:1,bold:1})+T(0,-20,V.co,4,{k:'co',w:80})+T(0,40,ymText(),3.4,{k:'ym',w:70})},
  data:{name:'データ保管（中身の一覧）',back:true,
   f:{no:'管理番号',title:'タイトル',co:'名前・部署',ym:'年月',memo:'中身（1行に1つ）'},
   ph:{title:'タイトル'},
   front:()=>{
-    let s=cut(120,120)+box(8,8,104,13)+T(12,16.5,'管理番号　'+V.no,3.4,{anchor:'start',w:62})+T(108,16.5,ymText(),3.4,{anchor:'end',w:36})
-      +T(60,34,V.title,5.6,{w:104,wrap:1,bold:1})+box(10,42,100,58,0.25)+T(14,47.5,'中身',2.8,{anchor:'start'});
-    rows(7).forEach((t,i)=>s+=T(16,55+i*6.4,'・'+t,3.6,{anchor:'start',w:90}));
-    return s+T(60,110,V.co,4,{w:104});
+    let s=cut(120,120)+box(8,8,104,13)+T(12,16.5,'管理番号　'+V.no,3.4,{k:'no',anchor:'start',w:62})+T(108,16.5,ymText(),3.4,{k:'ym',anchor:'end',w:36})
+      +T(60,34,V.title,5.6,{k:'title',w:104,wrap:1,bold:1})+box(10,42,100,58,0.25)+T(14,47.5,'中身',2.8,{anchor:'start'});
+    rows(7).forEach((t,i)=>s+=T(16,55+i*6.4,'・'+t,3.6,{k:'memo',anchor:'start',w:90}));
+    return s+T(60,110,V.co,4,{k:'co',w:104});
   },
-  cd:()=>(V.no?T(0,-44,'管理番号　'+V.no,3.2,{w:60}):'')
-    +T(0,-33,V.title,4.8,{w:chord(60,-33,4.8),wrap:1,bold:1})
-    +T(0,30,ymText(),3.8,{w:80})+T(0,40,V.co,4.2,{w:chord(60,40,4.2)})}
+  cd:()=>(V.no?T(0,-44,'管理番号　'+V.no,3.2,{k:'no',w:60}):'')
+    +T(0,-33,V.title,4.8,{k:'title',w:chord(60,-33,4.8),wrap:1,bold:1})
+    +T(0,30,ymText(),3.8,{k:'ym',w:80})+T(0,40,V.co,4.2,{k:'co',w:chord(60,40,4.2)})}
 };
 const OLD={spec:'chuden',specBack:'chuden',simple:'title',photo:'album'};
 
-let S={lay:'chuden',mode:'tray',ox:0,oy:0,d:{}};
+let S={lay:'chuden',mode:'tray',ox:0,oy:0,d:{},st:{},bk:{}};
 try{
   const o=JSON.parse(localStorage.getItem('cdlabel')||'{}');
   if(o.d)Object.assign(S,o);
@@ -216,6 +247,8 @@ try{
   }
 }catch(e){}
 if(!LAYS[S.lay])S.lay='chuden';
+S.st=S.st||{};S.bk=S.bk||{};
+for(const k in LAYS){S.st[k]=S.st[k]||{};if(S.bk[k]===undefined)S.bk[k]=!!LAYS[k].back}
 // 空の欄ははじめの値で埋める（東山口の工事名などを毎年入れ直さなくてよいように）
 for(const k in LAYS){const d={ym:YM,...LAYS[k].init};for(const[f,v]of Object.entries(S.d[k]||{}))if(v!=='')d[f]=v;S.d[k]=d}
 let saveT;
@@ -245,10 +278,10 @@ function back(){
   const sp=6.5,W=151,H=118,spine=`${V.title}　${ymText()}`;
   let s=cut(W,H)+`<line x1="${sp}" y1="0" x2="${sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/><line x1="${W-sp}" y1="0" x2="${W-sp}" y2="${H}" stroke="#bbb" stroke-width="0.2" stroke-dasharray="1 1"/>`;
   s+=vert(sp/2,4,spine,3.6,110)+vert(W-sp/2,4,spine,3.6,110);
-  s+=T(W/2,18,V.title,4.4,{w:128,wrap:1})+T(W/2,27,V.doc,5,{});
+  s+=T(W/2,18,V.title,4.4,{k:'title',w:128,wrap:1})+T(W/2,27,V.doc,5,{k:'doc',});
   s+=`<line x1="20" y1="33" x2="${W-20}" y2="33" stroke="#000" stroke-width="0.25"/>`;
-  (D().memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{anchor:'start',w:110}));
-  s+=T(W/2,H-16,ymText(),4,{})+T(W/2,H-8,V.co,4.4,{w:128});
+  (D().memo||'').split('\n').slice(0,10).forEach((l,i)=>s+=T(28,44+i*6.4,l,4,{k:'memo',anchor:'start',w:110}));
+  s+=T(W/2,H-16,ymText(),4,{k:'ym',})+T(W/2,H-8,V.co,4.4,{k:'co',w:128});
   return s;
 }
 
@@ -293,16 +326,19 @@ function render(){
   cur=S.lay;const L=LAYS[cur];
   const pc=document.getElementById('pvCase');pc.innerHTML='';
   pv.front=mount(pc,svg('0 0 120 120','100%','',L.front(),'big'));
-  pv.back=L.back?mount(pc,svg('0 0 151 118','100%','',back(),'big back')):null;
+  pv.back=S.bk[cur]?mount(pc,svg('0 0 151 118','100%','',back(),'big back')):null;
   const pd=document.getElementById('pvCd');pd.innerHTML='';
   pv.cd=mount(pd,svg('-61 -61 122 122','100%','',cdGuide+L.cd(),'big cd'));
+  if(sel)for(const e of[pv.front,pv.back,pv.cd])e&&e.querySelectorAll(`text[data-k="${sel}"]`).forEach(t=>t.classList.add('sel'));
+  document.getElementById('backOn').checked=S.bk[cur];
+  tbShow();
   // 様式の見本
   const box=document.getElementById('lays');
   if(!box.children.length){
     for(const k in LAYS){
       const b=document.createElement('button');b.className='lay';b.dataset.k=k;b.type='button';
       b.innerHTML=`<div class="th" style="display:flex;gap:4px"></div><span class="nm">${LAYS[k].name}</span>`;
-      b.onclick=()=>{S.lay=k;save();fill();render()};box.appendChild(b);
+      b.onclick=()=>{S.lay=k;sel=null;save();fill();render()};box.appendChild(b);
     }
   }
   [...box.children].forEach(b=>{
@@ -323,6 +359,7 @@ function render(){
 function nest(src,x,y,w,h,vb){
   const c=src.cloneNode(true);
   c.querySelectorAll('.guide').forEach(e=>e.remove());
+  c.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
   c.removeAttribute('class');c.setAttribute('x',x);c.setAttribute('y',y);c.setAttribute('width',w);c.setAttribute('height',h);c.setAttribute('viewBox',vb);
   return c.outerHTML;
 }
@@ -350,14 +387,54 @@ document.getElementById('pCd').onclick=()=>{
 };
 document.querySelectorAll('#cdMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});
 
+/* ---------- 文字の書式（ツールバー） ---------- */
+const NAMES={no:'番号',title:'件名・タイトル',doc:'書類名',ym:'年月',co:'会社名・名前',memo:'中身'};
+const FONTS=[['','おまかせ（明朝）'],['"MS Mincho","ＭＳ 明朝"','ＭＳ 明朝'],['"MS PMincho","ＭＳ Ｐ明朝"','ＭＳ Ｐ明朝'],['"Yu Mincho","游明朝"','游明朝'],
+ ['"BIZ UDMincho","BIZ UD明朝"','BIZ UD明朝'],['"HGMinchoE","HG明朝E"','HG明朝E'],['"MS Gothic","ＭＳ ゴシック"','ＭＳ ゴシック'],['"MS PGothic","ＭＳ Ｐゴシック"','ＭＳ Ｐゴシック'],
+ ['"Yu Gothic","游ゴシック"','游ゴシック'],['"Meiryo","メイリオ"','メイリオ'],['"BIZ UDGothic","BIZ UDゴシック"','BIZ UDゴシック'],['"HGGothicE","HGｺﾞｼｯｸE"','HGゴシックE'],
+ ['"HGMaruGothicMPRO","HG丸ｺﾞｼｯｸM-PRO"','HG丸ゴシック'],['"UD Digi Kyokasho N-R","UD デジタル 教科書体 N-R"','UD デジタル 教科書体'],['"HGSeikaishotaiPRO","HG正楷書体-PRO"','HG正楷書体'],
+ ['"HGGyoshotai","HG行書体"','HG行書体'],['"HGSoeiKakupoptai","HG創英角ﾎﾟｯﾌﾟ体"','HG創英角ポップ体'],['"Hiragino Mincho ProN"','ヒラギノ明朝'],['"Hiragino Sans"','ヒラギノ角ゴ'],['sans-serif','ゴシック（標準）']];
+let sel=null;
+// このパソコンに入っている字体だけ出す
+{const c=document.createElement('canvas').getContext('2d'),m=f=>{c.font=`40px ${f}`;return c.measureText('永あAa漢字').width},
+  base=['monospace','serif','sans-serif'].map(m),fs=document.getElementById('tbFont');
+ for(const[v,n]of FONTS){if(v&&v!=='sans-serif'){const w=['monospace','serif','sans-serif'].map(g=>m(`${v},${g}`));if(w.every((x,i)=>x===base[i]))continue}
+  const o=document.createElement('option');o.value=v;o.textContent=n;o.style.fontFamily=v||FONT;fs.appendChild(o)}}
+function tbShow(){
+  document.getElementById('tbWho').textContent=sel?NAMES[sel]:'全部の文字';
+  const t=S.st[cur],e=(sel?t[sel]:t['*'])||{},st=sty(sel);
+  document.getElementById('tbFont').value=e.f||(sel?st.f:'')||'';
+  document.querySelector('#tb [data-a=b]').classList.toggle('on',!!st.b);
+  for(const a of['l','c','r'])document.querySelector(`#tb [data-a=al-${a}]`).classList.toggle('on',e.al===a);
+}
+function tbSet(fn){const t=S.st[S.lay],k=sel||'*';t[k]=t[k]||{};fn(t[k]);save();render()}
+document.getElementById('tbFont').onchange=e=>tbSet(o=>o.f=e.target.value);
+document.querySelectorAll('#tb button').forEach(b=>b.onclick=()=>{
+  const a=b.dataset.a;
+  if(a==='reset'){const t=S.st[S.lay];if(sel)delete t[sel];else S.st[S.lay]={};save();render();return}
+  tbSet(o=>{
+    if(a==='s+')o.s=Math.round((o.s||1)*1.1*100)/100;
+    if(a==='s-')o.s=Math.round((o.s||1)/1.1*100)/100;
+    if(a==='b'){cur=S.lay;o.b=!sty(sel).b}
+    if(a.startsWith('al-')){const v=a.slice(3);o.al=o.al===v?'':v}
+    if(a==='up')o.dy=(o.dy||0)-1; if(a==='dn')o.dy=(o.dy||0)+1;
+    if(a==='lf')o.dx=(o.dx||0)-1; if(a==='rt')o.dx=(o.dx||0)+1;
+  });
+});
+// 見本の文字を押すと、その文字だけえらぶ（もう一度押すか、文字のないところで全部にもどる）
+for(const id of['pvCase','pvCd'])document.getElementById(id).addEventListener('click',e=>{
+  const t=e.target.closest('text[data-k]'),k=t&&t.dataset.k;sel=k&&k!==sel?k:null;render();
+});
+document.getElementById('backOn').onchange=e=>{S.bk[S.lay]=e.target.checked;save();fill();render()};
+
 /* ---------- 入力 ---------- */
 const KEYS=['no','title','doc','ym','co','memo'];
 // えらんだレイアウトの入力欄だけ出して、名前と中身を入れかえる
 function fill(){
   const L=LAYS[S.lay],d=S.d[S.lay];
   document.querySelectorAll('.f').forEach(f=>{
-    const k=f.dataset.k,on=k in L.f;f.classList.toggle('show',on);
-    if(!on)return;f.querySelector('label').textContent=L.f[k];
+    const k=f.dataset.k,on=k in L.f||(k==='memo'&&S.bk[S.lay]);f.classList.toggle('show',on);
+    if(!on)return;f.querySelector('label').textContent=L.f[k]||'中身（背ラベルに印刷）';
     if(k==='photo')return;
     const e=document.getElementById(k);e.value=d[k]??'';e.placeholder=(L.ph||{})[k]||'';
   });
