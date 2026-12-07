@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CDラベル・ケース台紙</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#1d2430;--sub:#5c6878;--line:#d5dbe3;--acc:#1f6fb2;--acc2:#e8f1fa}
 *{box-sizing:border-box;min-width:0}
@@ -39,6 +42,7 @@ input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent
 details{font-size:13px;color:var(--sub)}
 details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
 .f{display:none}.f.show{display:block}
+#saved{margin-left:auto;font-size:13px;font-weight:400;color:#2e7d4f;opacity:0;transition:opacity .3s}#saved.on{opacity:1}
 .sm{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;margin-top:6px}
 #print{display:none}
 @media print{
@@ -51,11 +55,11 @@ details input{width:70px;padding:4px 6px;font-size:14px;display:inline-block}
 <style id="pagesize"></style>
 </head>
 <body>
-<header>CDラベル・ケース台紙 <small>入力 → レイアウトをえらぶ → 印刷</small></header>
+<header><img src="icons/icon.svg" alt="" width="28" height="28" onerror="this.remove()">CDラベル・ケース台紙 <small>入力 → レイアウトをえらぶ → 印刷</small></header>
 <main>
   <div style="display:grid;gap:20px;align-content:start">
     <section class="card">
-      <h2><b>1</b>内容を入れる</h2>
+      <h2><b>1</b>内容を入れる<span id="saved">保存しました</span></h2>
       <div class="f" data-k="no"><label for="no"></label><input id="no"></div>
       <div class="f" data-k="title"><label for="title"></label><input id="title"></div>
       <div class="f" data-k="doc"><label for="doc"></label><input id="doc"></div>
@@ -139,7 +143,7 @@ const LAYS={
  chuden:{name:'中電様式',back:true,zen:true,
   f:{no:'契約番号',title:'工事件名',doc:'書類名',co:'会社名',ym:'年月',memo:'中身（背ラベルに印刷）'},
   ph:{no:'○○○○○○○',title:'○○○○線○○○○工事',doc:'工事報告書',co:'㈱○○○○　○○支社'},
-  init:{doc:'工事報告書',co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真'},
+  init:{title:'５００ｋＶ東山口幹線鉄塔敷地および巡視路草刈工事',doc:'工事報告書',co:'筒賀建設株式会社',memo:'１．工事概要\n２．考察\n３．工事写真'},
   front:()=>cut(120,120)+recv(68,9)+stamps(71,16)
     +T(6,20,'契約№'+V.no,4.9,{anchor:'start',ul:1,w:60})
     +T(60,54,V.title,4.2,{w:108,wrap:1})+T(60,63,V.doc,5.6,{w:100})
@@ -210,8 +214,11 @@ try{
   }
 }catch(e){}
 if(!LAYS[S.lay])S.lay='chuden';
-for(const k in LAYS)S.d[k]={ym:YM,...LAYS[k].init,...S.d[k]};
-const save=()=>{try{localStorage.setItem('cdlabel',JSON.stringify(S))}catch(e){}};
+// 空の欄ははじめの値で埋める（東山口の工事名などを毎年入れ直さなくてよいように）
+for(const k in LAYS){const d={ym:YM,...LAYS[k].init};for(const[f,v]of Object.entries(S.d[k]||{}))if(v!=='')d[f]=v;S.d[k]=d}
+let saveT;
+const save=()=>{try{localStorage.setItem('cdlabel',JSON.stringify(S));
+  const m=document.getElementById('saved');m.classList.add('on');clearTimeout(saveT);saveT=setTimeout(()=>m.classList.remove('on'),1500)}catch(e){}};
 
 // cur = いま描いているレイアウト（見本を描くときに切りかえる）
 let cur='chuden';
