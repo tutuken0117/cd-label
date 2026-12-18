@@ -350,6 +350,7 @@ if(!LAYS[S.lay])S.lay='chuden';
 // 空の欄ははじめの値で埋める（東山口の工事名などを毎年入れ直さなくてよいように）
 // 中電様式いがいの日付は、前の版で自動で入っていた「今月」を消す（日付は入れたいときだけ）
 if((S.v||0)<2){for(const k in S.d)if(!(LAYS[k]&&LAYS[k].zen)&&/^\d{4}-\d{2}$/.test(S.d[k].ym||''))S.d[k].ym='';S.v=2}
+if((S.v||0)<3){if(+S.ox===8&&+S.oy===4){S.ox=0;S.oy=0}S.v=3}
 for(const k in LAYS){const d={...(LAYS[k].zen?{ym:YM}:{}),...LAYS[k].init};for(const[f,v]of Object.entries(S.d[k]||{}))if(v!=='')d[f]=v;S.d[k]=d}
 let saveT,hist=[],fut=[],last=JSON.stringify(S),lastT=0;
 // 変えるたびに前の形を覚える（続けて打った文字は1回分にまとめる）
@@ -476,6 +477,7 @@ function marks(x,y,w,h){ // トンボ
     s+=`<path d="M${px+sx*g},${py}h${sx*d}M${px},${py+sy*g}v${sy*d}" stroke="#000" stroke-width="0.2"/>`;
   return s;
 }
+const TRAY_X=8,TRAY_Y=4;
 function doPrint(pw,ph,inner){
   document.getElementById('pagesize').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
   const p=document.getElementById('print');
@@ -487,7 +489,9 @@ document.getElementById('pCase').onclick=()=>{
 };
 document.getElementById('pCd').onclick=()=>{
   const ox=+S.ox||0,oy=+S.oy||0;
-  if(S.mode==='tray')doPrint(120,120.5,nest(pv.cd,ox,oy,120,120,'-60 -60 120 120'));
+  /* EP-703A のトレイ印刷の基準位置：右へ8mm・下へ4mm（実際に刷って合わせた値） */
+  const tx=TRAY_X+ox,ty=TRAY_Y+oy;
+  if(S.mode==='tray')doPrint(120+Math.max(0,tx),120.5+Math.max(0,ty),nest(pv.cd,tx,ty,120,120,'-60 -60 120 120'));
   else doPrint(210,297,nest(pv.cd,45+ox,88.5+oy,120,120,'-60 -60 120 120'));
 };
 document.querySelectorAll('#cdMode button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});
