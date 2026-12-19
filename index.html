@@ -477,7 +477,7 @@ function marks(x,y,w,h){ // トンボ
     s+=`<path d="M${px+sx*g},${py}h${sx*d}M${px},${py+sy*g}v${sy*d}" stroke="#000" stroke-width="0.2"/>`;
   return s;
 }
-const TRAY_X=8,TRAY_Y=4;
+const TRAY_X=15,TRAY_Y=7.5;
 function doPrint(pw,ph,inner){
   document.getElementById('pagesize').textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
   const p=document.getElementById('print');
@@ -489,7 +489,7 @@ document.getElementById('pCase').onclick=()=>{
 };
 document.getElementById('pCd').onclick=()=>{
   const ox=+S.ox||0,oy=+S.oy||0;
-  /* EP-703A のトレイ印刷の基準位置：右へ8mm・下へ4mm。紙の大きさ(120mm)は変えない（変えるとプリンター側で縮められて位置がくるう） */
+  /* EP-703A のトレイ印刷の基準位置：右へ15mm・下へ7.5mm（試し刷りで合わせた値）。紙の大きさ(120mm)は変えない（変えるとプリンター側で縮められて位置がくるう） */
   const tx=TRAY_X+ox,ty=TRAY_Y+oy;
   if(S.mode==='tray')doPrint(120,120.5,nest(pv.cd,tx,ty,120,120,'-60 -60 120 120'));
   else doPrint(210,297,nest(pv.cd,45+ox,88.5+oy,120,120,'-60 -60 120 120'));
